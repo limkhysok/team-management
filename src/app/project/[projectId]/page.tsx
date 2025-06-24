@@ -39,6 +39,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 
 export default function ProjectPage() {
@@ -203,14 +205,77 @@ export default function ProjectPage() {
           )}
         </div>
 
-        <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed shadow-sm">
-            <div className="flex flex-col items-center gap-1 text-center">
-                <h3 className="text-2xl font-bold tracking-tight">Task board coming soon!</h3>
-                <p className="text-sm text-muted-foreground">
-                    You will be able to manage your project tasks here.
-                </p>
+        <Tabs defaultValue="boards" className="w-full">
+          <TabsList className="grid w-full grid-cols-3 md:w-[400px]">
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="boards">Boards</TabsTrigger>
+            <TabsTrigger value="timelines">Timelines</TabsTrigger>
+          </TabsList>
+          <TabsContent value="overview" className="mt-4">
+            <Card>
+              <CardHeader>
+                <h2 className="text-lg font-semibold">Overview</h2>
+              </CardHeader>
+              <CardContent>
+                <p>A summary of project activity will be shown here.</p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+          <TabsContent value="boards" className="mt-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <Card className="flex flex-col">
+                <CardHeader className="font-semibold">
+                  TODO
+                </CardHeader>
+                <CardContent className="flex-grow space-y-4">
+                  <div className="text-sm text-muted-foreground p-4 text-center h-full flex items-center justify-center">
+                    No tasks yet.
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="flex flex-col">
+                <CardHeader className="font-semibold">
+                  IN PROGRESS
+                </CardHeader>
+                <CardContent className="flex-grow space-y-4">
+                  <div className="text-sm text-muted-foreground p-4 text-center h-full flex items-center justify-center">
+                    No tasks yet.
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="flex flex-col">
+                <CardHeader className="font-semibold">
+                  IN REVIEW
+                </CardHeader>
+                <CardContent className="flex-grow space-y-4">
+                  <div className="text-sm text-muted-foreground p-4 text-center h-full flex items-center justify-center">
+                    No tasks yet.
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="flex flex-col">
+                <CardHeader className="font-semibold">
+                  DONE
+                </CardHeader>
+                <CardContent className="flex-grow space-y-4">
+                   <div className="text-sm text-muted-foreground p-4 text-center h-full flex items-center justify-center">
+                    No tasks yet.
+                  </div>
+                </CardContent>
+              </Card>
             </div>
-        </div>
+          </TabsContent>
+          <TabsContent value="timelines" className="mt-4">
+            <Card>
+              <CardHeader>
+                <h2 className="text-lg font-semibold">Timelines</h2>
+              </CardHeader>
+              <CardContent>
+                <p>An interactive project timeline will be shown here.</p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </main>
 
       <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
