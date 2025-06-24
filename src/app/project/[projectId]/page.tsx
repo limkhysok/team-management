@@ -8,7 +8,7 @@ import { Icons } from '@/components/icons';
 import { useToast } from '@/hooks/use-toast';
 import { UserNav } from '@/components/user-nav';
 import { SidebarTrigger } from '@/components/ui/sidebar';
-import { MoreHorizontal, Bell, Mail } from 'lucide-react';
+import { MoreHorizontal, Bell } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -59,7 +59,6 @@ export default function ProjectPage() {
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [editedName, setEditedName] = useState('');
   const [editedDescription, setEditedDescription] = useState('');
-  const [inviteEmail, setInviteEmail] = useState('');
 
   const isOwner = user?.uid === project?.ownerId;
 
@@ -159,33 +158,6 @@ export default function ProjectPage() {
       router.push('/');
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'Error', description: error.message });
-    }
-  };
-
-  const handleInvite = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user || !project || !inviteEmail.trim()) return;
-
-    try {
-        const token = await user.getIdToken();
-        const response = await fetch(`/api/projects/${projectId}/invitations`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({ emails: [inviteEmail] }),
-        });
-
-        const resData = await response.json();
-        if (!response.ok) {
-            throw new Error(resData.error || 'Failed to send invitation.');
-        }
-        
-        toast({ title: 'Success', description: `Invitation sent to ${inviteEmail}.` });
-        setInviteEmail('');
-    } catch (error: any) {
-        toast({ variant: 'destructive', title: 'Error', description: error.message });
     }
   };
 
@@ -338,28 +310,6 @@ export default function ProjectPage() {
                     ))}
                   </ul>
                 </div>
-                {isOwner && (
-                  <div>
-                    <Separator className="my-4" />
-                    <div className="pt-2">
-                      <h3 className="font-medium">Invite new contributors</h3>
-                      <p className="text-sm text-muted-foreground mb-4">Enter the email address of the person you want to invite.</p>
-                      <form onSubmit={handleInvite} className="flex gap-2">
-                        <Input
-                          type="email"
-                          placeholder="e.g. contributor@example.com"
-                          value={inviteEmail}
-                          onChange={(e) => setInviteEmail(e.target.value)}
-                          required
-                        />
-                        <Button type="submit" disabled={!inviteEmail}>
-                          <Mail className="mr-2 h-4 w-4" />
-                          Send Invite
-                        </Button>
-                      </form>
-                    </div>
-                  </div>
-                )}
               </CardContent>
             </Card>
           </TabsContent>
