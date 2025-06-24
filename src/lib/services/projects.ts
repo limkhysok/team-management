@@ -1,13 +1,6 @@
-import { db } from '@/lib/firebase/firestore';
+import { db } from '@/lib/firebase/admin';
 import type { Project, Member } from '@/lib/types';
-import {
-  collection,
-  addDoc,
-  getDocs,
-  query,
-  where,
-  serverTimestamp,
-} from 'firebase/firestore';
+import { FieldValue } from 'firebase-admin/firestore';
 
 interface UserInfo {
   uid: string;
@@ -29,12 +22,12 @@ export async function createProject(
       role: 'OWNER',
     };
 
-    const projectDocRef = await addDoc(collection(db, 'projects'), {
+    const projectDocRef = await db.collection('projects').add({
       name: projectName,
       ownerId: user.uid,
       members: [owner],
       memberIds: [user.uid],
-      createdAt: serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
     });
 
     return projectDocRef.id;
@@ -46,13 +39,9 @@ export async function createProject(
 
 export async function getProjectsForUser(userId: string): Promise<Project[]> {
   try {
-    const projectsRef = collection(db, 'projects');
-    const q = query(
-      projectsRef,
-      where('memberIds', 'array-contains', userId)
-    );
-
-    const querySnapshot = await getDocs(q);
+    const projectsRef = db.collection('projects');
+    const q = projectsRef.where('memberIds', 'array-contains', userId);
+    const querySnapshot = await q.get();
 
     if (querySnapshot.empty) {
       return [];
@@ -60,7 +49,7 @@ export async function getProjectsForUser(userId: string): Promise<Project[]> {
 
     const projects: Project[] = querySnapshot.docs.map((doc) => {
       const data = doc.data();
-      const createdAt = data.createdAt?.toMillis() || Date.now();
+      const createdAt = (data.createdAt as FirebaseFirestore.Timestamp)?.toMillis() || Date.now();
       return {
         id: doc.id,
         name: data.name,

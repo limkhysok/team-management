@@ -1,4 +1,5 @@
 import * as admin from 'firebase-admin';
+import { getFirestore } from 'firebase-admin/firestore';
 
 if (!admin.apps.length) {
   try {
@@ -19,4 +20,8 @@ if (!admin.apps.length) {
   }
 }
 
+const db = getFirestore();
+const auth = admin.auth();
+
+export { db, auth };
 export default admin;
