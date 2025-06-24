@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/use-auth"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Icons } from "@/components/icons"
+import { User } from "lucide-react"
 
 export function MarketingHeader() {
   const pathname = usePathname()
@@ -19,13 +20,13 @@ export function MarketingHeader() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container flex h-14 max-w-screen-2xl items-center">
-        <div className="mr-4 flex">
-          <Link href="/" className="mr-6 flex items-center space-x-2">
+      <div className="container flex h-14 max-w-screen-2xl items-center justify-between">
+        <div className="flex items-center gap-6">
+          <Link href="/" className="flex items-center space-x-2">
             <Icons.logo className="h-6 w-6" />
             <span className="hidden font-bold sm:inline-block">ProjectManager</span>
           </Link>
-          <nav className="flex items-center gap-6 text-sm">
+          <nav className="hidden md:flex items-center gap-6 text-sm">
             {navLinks.map(link => (
               <Link
                 key={link.href}
@@ -40,16 +41,19 @@ export function MarketingHeader() {
             ))}
           </nav>
         </div>
-        <div className="flex flex-1 items-center justify-end space-x-2">
+        
+        <div className="flex items-center gap-2">
           {loading ? (
-            <div className="w-[101px] h-[40px]" /> // Placeholder for button
+            <div className="h-10 w-10" /> // Placeholder for button
           ) : user ? (
             <Button asChild>
               <Link href="/dashboard">Dashboard</Link>
             </Button>
           ) : (
-            <Button asChild>
-              <Link href="/login">Login</Link>
+            <Button asChild variant="ghost" size="icon">
+              <Link href="/login" aria-label="Login">
+                <User className="h-5 w-5" />
+              </Link>
             </Button>
           )}
         </div>
