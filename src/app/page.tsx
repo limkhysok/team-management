@@ -41,16 +41,17 @@ export default function Dashboard() {
         },
       });
       if (!response.ok) {
-        throw new Error('Failed to fetch projects');
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to fetch projects');
       }
       const data = await response.json();
       setProjects(data);
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
       toast({
         variant: 'destructive',
         title: 'Error fetching projects',
-        description: 'Could not load your projects. Please try again.',
+        description: error.message || 'Could not load your projects. Please try again.',
       });
     } finally {
       setIsLoadingProjects(false);
