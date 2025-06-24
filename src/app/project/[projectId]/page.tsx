@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import { UserNav } from '@/components/user-nav';
+import Link from 'next/link';
 
 export default function ProjectPage() {
   const { user, loading: authLoading } = useAuth();
