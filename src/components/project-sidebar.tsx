@@ -144,11 +144,11 @@ export function ProjectSidebar() {
               ) : projects.length > 0 ? (
                 projects.map((project) => (
                   <SidebarMenuItem key={project.id}>
-                    <Link href={`/project/${project.id}`} className="w-full">
-                      <SidebarMenuButton isActive={pathname === `/project/${project.id}`}>
+                    <SidebarMenuButton asChild isActive={pathname === `/project/${project.id}`}>
+                      <Link href={`/project/${project.id}`}>
                         {project.name}
-                      </SidebarMenuButton>
-                    </Link>
+                      </Link>
+                    </SidebarMenuButton>
                   </SidebarMenuItem>
                 ))
               ) : (
