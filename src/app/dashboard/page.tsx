@@ -8,13 +8,11 @@ import { Icons } from '@/components/icons';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { Bell } from 'lucide-react';
-import { generateGreeting } from '@/ai/flows/greeting-flow';
 
 export default function Dashboard() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const [greeting, setGreeting] = useState('');
-  const [isLoadingGreeting, setIsLoadingGreeting] = useState(true);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -24,18 +22,9 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (user?.displayName) {
-      setIsLoadingGreeting(true);
-      generateGreeting({ name: user.displayName })
-        .then(setGreeting)
-        .catch(err => {
-          console.error("Failed to generate greeting:", err);
-          // Set a fallback greeting
-          setGreeting(`Welcome back, ${user.displayName}!`);
-        })
-        .finally(() => setIsLoadingGreeting(false));
+      setGreeting(`Welcome back, ${user.displayName}!`);
     } else if (user) {
-        setGreeting('Welcome to your Dashboard!');
-        setIsLoadingGreeting(false);
+      setGreeting('Welcome to your Dashboard!');
     }
   }, [user]);
 
@@ -65,7 +54,7 @@ export default function Dashboard() {
           <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed shadow-sm">
               <div className="flex flex-col items-center gap-1 text-center">
                   <h3 className="text-2xl font-bold tracking-tight">
-                    {isLoadingGreeting ? 'Generating a welcome message...' : greeting}
+                    {greeting}
                   </h3>
                   <p className="text-sm text-muted-foreground">
                       Select a project from the sidebar to get started, or create a new one.
