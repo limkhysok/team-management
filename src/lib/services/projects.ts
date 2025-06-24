@@ -11,6 +11,7 @@ interface UserInfo {
 
 export async function createProject(
   projectName: string,
+  description: string,
   user: UserInfo
 ): Promise<string> {
   try {
@@ -24,6 +25,7 @@ export async function createProject(
 
     const projectDocRef = await db.collection('projects').add({
       name: projectName,
+      description: description,
       ownerId: user.uid,
       members: [owner],
       memberIds: [user.uid],
@@ -35,6 +37,50 @@ export async function createProject(
     console.error('Error creating project in Firestore:', error);
     throw new Error('Failed to create project in Firestore.');
   }
+}
+
+export async function updateProject(
+  projectId: string,
+  userId: string,
+  data: { name: string; description: string }
+): Promise<void> {
+  const projectRef = db.collection('projects').doc(projectId);
+  const doc = await projectRef.get();
+
+  if (!doc.exists) {
+    throw new Error('Project not found.');
+  }
+
+  const project = doc.data() as Project;
+
+  if (project.ownerId !== userId) {
+    throw new Error('Only the project owner can edit the project.');
+  }
+
+  await projectRef.update({
+    name: data.name,
+    description: data.description,
+  });
+}
+
+export async function deleteProject(
+  projectId: string,
+  userId: string
+): Promise<void> {
+  const projectRef = db.collection('projects').doc(projectId);
+  const doc = await projectRef.get();
+
+  if (!doc.exists) {
+    throw new Error('Project not found.');
+  }
+
+  const project = doc.data() as Project;
+
+  if (project.ownerId !== userId) {
+    throw new Error('Only the project owner can delete the project.');
+  }
+
+  await projectRef.delete();
 }
 
 export async function getProjectsForUser(userId: string): Promise<Project[]> {
@@ -61,7 +107,6 @@ export async function getProjectsForUser(userId: string): Promise<Project[]> {
       };
     });
 
-    // Sort projects by creation date in descending order, in-memory
     projects.sort((a, b) => b.createdAt - a.createdAt);
 
     return projects;
@@ -89,7 +134,6 @@ export async function getProjectById(
       return null;
     }
     
-    // Security check: ensure the user requesting the project is a member.
     if (!projectData.memberIds || !projectData.memberIds.includes(userId)) {
       console.warn(`Unauthorized access attempt for project ${projectId} by user ${userId}.`);
       return null;

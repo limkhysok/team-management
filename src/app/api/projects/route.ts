@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized: Could not verify user. Please ensure Firebase Admin credentials are set correctly in your environment variables.' }, { status: 401 });
   }
 
-  const { name } = await req.json();
+  const { name, description } = await req.json();
   if (!name || name.trim().length < 3) {
     return NextResponse.json(
       { error: 'Project name must be at least 3 characters long' },
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
       displayName: user.name || null,
       photoURL: user.picture || null,
     };
-    const projectId = await createProject(name, userInfo);
+    const projectId = await createProject(name, description || '', userInfo);
     return NextResponse.json({ projectId }, { status: 201 });
   } catch (error: any) {
     console.error('Failed to create project:', error);

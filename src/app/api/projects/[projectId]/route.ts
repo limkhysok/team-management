@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import admin from '@/lib/firebase/admin';
-import { getProjectById } from '@/lib/services/projects';
+import { getProjectById, updateProject, deleteProject } from '@/lib/services/projects';
 
 async function getAuthUser(req: NextRequest) {
   const authorization = req.headers.get('authorization');
@@ -44,5 +44,56 @@ export async function GET(
   } catch (error: any) {
     console.error(`Failed to get project ${projectId}:`, error);
     return NextResponse.json({ error: 'Internal Server Error: Failed to retrieve project.' }, { status: 500 });
+  }
+}
+
+export async function PUT(
+  req: NextRequest,
+  { params }: { params: { projectId: string } }
+) {
+  const user = await getAuthUser(req);
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const { projectId } = params;
+  const { name, description } = await req.json();
+
+  if (!name || name.trim().length < 3) {
+    return NextResponse.json({ error: 'Project name must be at least 3 characters' }, { status: 400 });
+  }
+
+  try {
+    await updateProject(projectId, user.uid, { name, description: description || '' });
+    return NextResponse.json({ message: 'Project updated successfully' });
+  } catch (error: any) {
+    console.error(`Failed to update project ${projectId}:`, error);
+    if (error.message.includes('Only the project owner')) {
+      return NextResponse.json({ error: error.message }, { status: 403 });
+    }
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: { projectId: string } }
+) {
+  const user = await getAuthUser(req);
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const { projectId } = params;
+
+  try {
+    await deleteProject(projectId, user.uid);
+    return NextResponse.json({ message: 'Project deleted successfully' });
+  } catch (error: any) {
+    console.error(`Failed to delete project ${projectId}:`, error);
+    if (error.message.includes('Only the project owner')) {
+      return NextResponse.json({ error: error.message }, { status: 403 });
+    }
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
 }

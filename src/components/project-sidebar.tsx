@@ -32,6 +32,7 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Icons } from '@/components/icons';
 import { Plus } from 'lucide-react';
+import { Textarea } from './ui/textarea';
 
 export function ProjectSidebar() {
   const { user } = useAuth();
@@ -42,6 +43,7 @@ export function ProjectSidebar() {
   const [isLoadingProjects, setIsLoadingProjects] = useState(true);
   const [isCreateProjectOpen, setCreateProjectOpen] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
+  const [newProjectDescription, setNewProjectDescription] = useState('');
 
   const fetchProjects = async () => {
     if (!user) return;
@@ -77,6 +79,11 @@ export function ProjectSidebar() {
     }
   }, [user]);
 
+  // Refetch projects when navigating to a new project page or back to dashboard
+  useEffect(() => {
+      fetchProjects();
+  }, [pathname]);
+
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !newProjectName.trim()) return;
@@ -89,7 +96,7 @@ export function ProjectSidebar() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ name: newProjectName }),
+        body: JSON.stringify({ name: newProjectName, description: newProjectDescription }),
       });
 
       if (!response.ok) {
@@ -102,6 +109,7 @@ export function ProjectSidebar() {
         description: `"${newProjectName}" has been successfully created.`,
       });
       setNewProjectName('');
+      setNewProjectDescription('');
       setCreateProjectOpen(false);
       fetchProjects(); // Refresh project list
     } catch (error: any) {
@@ -161,7 +169,7 @@ export function ProjectSidebar() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Create a new project</DialogTitle>
-              <DialogDescription>Give your new project a name to get started.</DialogDescription>
+              <DialogDescription>Give your new project a name and description to get started.</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleCreateProject}>
               <div className="grid gap-4 py-4">
@@ -175,6 +183,18 @@ export function ProjectSidebar() {
                     onChange={(e) => setNewProjectName(e.target.value)}
                     className="col-span-3"
                     placeholder="My awesome project"
+                  />
+                </div>
+                <div className="grid grid-cols-4 items-start gap-4">
+                  <Label htmlFor="description" className="text-right pt-2">
+                    Description
+                  </Label>
+                  <Textarea
+                    id="description"
+                    value={newProjectDescription}
+                    onChange={(e) => setNewProjectDescription(e.target.value)}
+                    className="col-span-3"
+                    placeholder="A short description of your project."
                   />
                 </div>
               </div>
