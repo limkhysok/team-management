@@ -1,6 +1,12 @@
 # Settings to manage and configure a Firebase App Hosting backend.
 # https://firebase.google.com/docs/app-hosting/configure
 
+# By default, backends are private. To make your app publicly available,
+# you must grant the "Cloud Run Invoker" role to "allUsers".
+# https://firebase.google.com/docs/app-hosting/manage-access
+iam:
+  invoker: "public"
+
 runConfig:
   # Increase this value if you'd like to automatically spin up
   # more instances in response to increased traffic.
