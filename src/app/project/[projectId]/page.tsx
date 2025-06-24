@@ -49,7 +49,7 @@ export default function ProjectPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const params = useParams();
-  const projectId = params.projectId as string;
+  const projectId = (params?.projectId as string) || '';
   const { toast } = useToast();
 
   const [project, setProject] = useState<Project | null>(null);
