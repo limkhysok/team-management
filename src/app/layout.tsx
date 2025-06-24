@@ -1,23 +1,34 @@
+'use client';
+
 import type { Metadata } from 'next';
 import './globals.css';
 import { ThemeProvider } from '@/components/providers/theme-provider';
 import { AuthProvider } from '@/context/auth-context';
 import { Toaster } from '@/components/ui/toaster';
-import { SidebarProvider } from '@/components/ui/sidebar';
+import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
+import { usePathname } from 'next/navigation';
+import { ProjectSidebar } from '@/components/project-sidebar';
 
-export const metadata: Metadata = {
-  title: 'ProjectManager',
-  description: 'A collaborative Project Management App',
-};
+// Note: Metadata is not supported in client components.
+// We can move it to a sub-layout if needed.
+// export const metadata: Metadata = {
+//   title: 'ProjectManager',
+//   description: 'A collaborative Project Management App',
+// };
 
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const pathname = usePathname();
+  const showSidebar = pathname !== '/login';
+
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <title>ProjectManager</title>
+        <meta name="description" content="A collaborative Project Management App" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Inter&display=swap" rel="stylesheet" />
@@ -26,7 +37,16 @@ export default function RootLayout({
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <AuthProvider>
             <SidebarProvider>
-              {children}
+              {showSidebar ? (
+                 <div className="flex min-h-screen w-full">
+                    <ProjectSidebar />
+                    <SidebarInset>
+                      {children}
+                    </SidebarInset>
+                  </div>
+              ) : (
+                children
+              )}
             </SidebarProvider>
             <Toaster />
           </AuthProvider>
