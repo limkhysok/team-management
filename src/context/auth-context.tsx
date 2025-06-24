@@ -23,8 +23,26 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUser(user);
+    const syncUserProfile = async (currentUser: User) => {
+      try {
+        const token = await currentUser.getIdToken();
+        await fetch('/api/users/sync', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+      } catch (error) {
+        console.error('Failed to sync user profile:', error);
+        // This is a background task, so we won't show an error to the user.
+      }
+    };
+
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      if (currentUser) {
+        syncUserProfile(currentUser);
+      }
       setLoading(false);
     });
 
