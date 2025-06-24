@@ -27,7 +27,7 @@ async function getAuthUser(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const user = await getAuthUser(req);
   if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized: Could not verify user. Please ensure Firebase Admin credentials are set correctly in your environment variables.' }, { status: 401 });
   }
 
   const { name } = await req.json();
@@ -47,10 +47,10 @@ export async function POST(req: NextRequest) {
     };
     const projectId = await createProject(name, userInfo);
     return NextResponse.json({ projectId }, { status: 201 });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Failed to create project:', error);
     return NextResponse.json(
-      { error: 'Internal Server Error' },
+      { error: `Internal Server Error: ${error.message}. This could be due to Firestore permissions or configuration.` },
       { status: 500 }
     );
   }
@@ -59,16 +59,16 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
   const user = await getAuthUser(req);
   if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Unauthorized: Could not verify user. Please ensure Firebase Admin credentials are set correctly in your environment variables.' }, { status: 401 });
   }
 
   try {
     const projects = await getProjectsForUser(user.uid);
     return NextResponse.json(projects);
-  } catch (error) {
+  } catch (error: any) {
     console.error('Failed to get projects:', error);
     return NextResponse.json(
-      { error: 'Internal Server Error' },
+      { error: `Internal Server Error: ${error.message}. This could be due to Firestore permissions or configuration.` },
       { status: 500 }
     );
   }
