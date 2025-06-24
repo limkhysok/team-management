@@ -2,19 +2,27 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { UserNav } from '@/components/user-nav';
 import { Icons } from '@/components/icons';
-import { Activity, CreditCard, DollarSign, Users } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
+import type { Project } from '@/lib/types';
 
 export default function Dashboard() {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const [welcomeMessage, setWelcomeMessage] = useState('');
+  const { toast } = useToast();
+  
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [isLoadingProjects, setIsLoadingProjects] = useState(true);
+  const [isCreateProjectOpen, setCreateProjectOpen] = useState(false);
+  const [newProjectName, setNewProjectName] = useState('');
 
   useEffect(() => {
     if (!loading && !user) {
@@ -22,37 +30,82 @@ export default function Dashboard() {
     }
   }, [user, loading, router]);
 
+  const fetchProjects = async () => {
+    if (!user) return;
+    setIsLoadingProjects(true);
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch('/api/projects', {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch projects');
+      }
+      const data = await response.json();
+      setProjects(data);
+    } catch (error) {
+      console.error(error);
+      toast({
+        variant: 'destructive',
+        title: 'Error fetching projects',
+        description: 'Could not load your projects. Please try again.',
+      });
+    } finally {
+      setIsLoadingProjects(false);
+    }
+  };
+
   useEffect(() => {
-    if (user?.displayName) {
-      fetch('/api/welcome', {
+    if (user) {
+      fetchProjects();
+    }
+  }, [user]);
+
+  const handleCreateProject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !newProjectName.trim()) return;
+
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch('/api/projects', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ name: user.displayName }),
-      })
-        .then((res) => res.json())
-        .then((data) => {
-          setWelcomeMessage(data.message);
-        })
-        .catch((error) => {
-          console.error('Failed to generate welcome message:', error);
-          setWelcomeMessage(`Welcome, ${user.displayName}!`); // Fallback
-        });
+        body: JSON.stringify({ name: newProjectName }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to create project');
+      }
+
+      toast({
+        title: 'Project Created',
+        description: `"${newProjectName}" has been successfully created.`,
+      });
+      setNewProjectName('');
+      setCreateProjectOpen(false);
+      fetchProjects(); // Refresh project list
+    } catch (error: any) {
+      console.error(error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: error.message || 'Could not create project.',
+      });
     }
-  }, [user?.displayName]);
+  };
 
-
-  if (loading) {
+  if (loading || !user) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
         <Icons.spinner className="h-8 w-8 animate-spin" />
       </div>
     );
-  }
-
-  if (!user) {
-    return null;
   }
 
   return (
@@ -61,7 +114,7 @@ export default function Dashboard() {
         <nav className="hidden flex-col gap-6 text-lg font-medium md:flex md:flex-row md:items-center md:gap-5 md:text-sm lg:gap-6">
           <a href="#" className="flex items-center gap-2 text-lg font-semibold md:text-base">
             <Icons.logo className="h-6 w-6" />
-            <span className="font-bold">AuthFlow</span>
+            <span className="font-bold">ProjectManager</span>
           </a>
         </nav>
         <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
@@ -70,81 +123,76 @@ export default function Dashboard() {
         </div>
       </header>
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
-        <div className="flex items-center">
-          <h1 className="text-2xl font-semibold">
-            {welcomeMessage ? (
-              welcomeMessage
-            ) : (
-              <Skeleton className="h-8 w-[400px]" />
-            )}
-          </h1>
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-semibold">Your Projects</h1>
+            <Dialog open={isCreateProjectOpen} onOpenChange={setCreateProjectOpen}>
+              <DialogTrigger asChild>
+                <Button>Create Project</Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Create a new project</DialogTitle>
+                  <DialogDescription>
+                    Give your new project a name to get started.
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleCreateProject}>
+                  <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="name" className="text-right">
+                        Name
+                      </Label>
+                      <Input
+                        id="name"
+                        value={newProjectName}
+                        onChange={(e) => setNewProjectName(e.target.value)}
+                        className="col-span-3"
+                        placeholder="My awesome project"
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <DialogClose asChild>
+                      <Button type="button" variant="secondary">Cancel</Button>
+                    </DialogClose>
+                    <Button type="submit">Create</Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
         </div>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">$45,231.89</div>
-              <p className="text-xs text-muted-foreground">+20.1% from last month</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Subscriptions</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">+2350</div>
-              <p className="text-xs text-muted-foreground">+180.1% from last month</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Sales</CardTitle>
-              <CreditCard className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">+12,234</div>
-              <p className="text-xs text-muted-foreground">+19% from last month</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Active Now</CardTitle>
-              <Activity className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">+573</div>
-              <p className="text-xs text-muted-foreground">+201 since last hour</p>
-            </CardContent>
-          </Card>
-        </div>
+        
         <Card>
-          <CardHeader>
-            <CardTitle>User Information</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col items-center gap-4 sm:flex-row">
-            {user.photoURL && (
-              <Image
-                src={user.photoURL}
-                alt="User Avatar"
-                width={80}
-                height={80}
-                className="rounded-full"
-              />
-            )}
-            <div>
-              <p>
-                <strong>Name:</strong> {user.displayName}
-              </p>
-              <p>
-                <strong>Email:</strong> {user.email}
-              </p>
-            </div>
-          </CardContent>
+            <CardHeader>
+                <CardTitle>Project List</CardTitle>
+                <CardDescription>
+                    A list of projects you own.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                {isLoadingProjects ? (
+                    <div className="space-y-4">
+                        <Skeleton className="h-8 w-1/2" />
+                        <Skeleton className="h-8 w-2/3" />
+                        <Skeleton className="h-8 w-1/2" />
+                    </div>
+                ) : projects.length > 0 ? (
+                    <ul className="space-y-2">
+                        {projects.map((project) => (
+                            <li key={project.id} className="rounded-md border p-3 font-medium">
+                                {project.name}
+                            </li>
+                        ))}
+                    </ul>
+                ) : (
+                    <div className="text-center py-8">
+                      <p className="text-muted-foreground">You don&apos;t have any projects yet.</p>
+                      <p className="text-muted-foreground">Create one to get started!</p>
+                    </div>
+                )}
+            </CardContent>
         </Card>
+
       </main>
     </div>
   );

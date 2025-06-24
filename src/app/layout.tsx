@@ -5,8 +5,8 @@ import { AuthProvider } from '@/context/auth-context';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'AuthFlow',
-  description: 'Seamless Authentication with Gmail OAuth',
+  title: 'ProjectManager',
+  description: 'A collaborative Project Management App',
 };
 
 export default function RootLayout({
