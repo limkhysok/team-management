@@ -1,4 +1,3 @@
-'use server';
 /**
  * @fileOverview A flow to generate a personalized welcome message.
  *
@@ -10,12 +9,12 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'zod';
 
-const WelcomeMessageInputSchema = z.object({
+export const WelcomeMessageInputSchema = z.object({
   name: z.string().describe('The name of the user to welcome.'),
 });
 export type WelcomeMessageInput = z.infer<typeof WelcomeMessageInputSchema>;
 
-const WelcomeMessageOutputSchema = z.object({
+export const WelcomeMessageOutputSchema = z.object({
   message: z.string().describe('The generated welcome message.'),
 });
 export type WelcomeMessageOutput = z.infer<typeof WelcomeMessageOutputSchema>;

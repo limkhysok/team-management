@@ -9,7 +9,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { UserNav } from '@/components/user-nav';
 import { Icons } from '@/components/icons';
 import { Activity, CreditCard, DollarSign, Users } from 'lucide-react';
-import { generateWelcomeMessage } from '@/ai/flows/welcome-message-flow';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function Dashboard() {
@@ -25,9 +24,16 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (user?.displayName) {
-      generateWelcomeMessage({ name: user.displayName })
-        .then((response) => {
-          setWelcomeMessage(response.message);
+      fetch('/api/welcome', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ name: user.displayName }),
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          setWelcomeMessage(data.message);
         })
         .catch((error) => {
           console.error('Failed to generate welcome message:', error);
