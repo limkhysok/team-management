@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import type { Project } from '@/lib/types';
+import Link from 'next/link';
 
 export default function Dashboard() {
   const { user, loading } = useAuth();
@@ -164,34 +165,37 @@ export default function Dashboard() {
         </div>
         
         <Card>
-            <CardHeader>
-                <CardTitle>Project List</CardTitle>
-                <CardDescription>
-                    A list of projects you own.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                {isLoadingProjects ? (
-                    <div className="space-y-4">
-                        <Skeleton className="h-8 w-1/2" />
-                        <Skeleton className="h-8 w-2/3" />
-                        <Skeleton className="h-8 w-1/2" />
+          <CardHeader>
+            <CardTitle>Project List</CardTitle>
+            <CardDescription>A list of projects you are a member of.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {isLoadingProjects ? (
+              <div className="space-y-4">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+            ) : projects.length > 0 ? (
+              <div className="grid gap-4">
+                {projects.map((project) => (
+                  <Link href={`/project/${project.id}`} key={project.id}>
+                    <div className="rounded-lg border bg-card text-card-foreground p-4 hover:bg-accent transition-colors cursor-pointer">
+                      <h3 className="font-semibold">{project.name}</h3>
+                      <p className="text-sm text-muted-foreground">
+                        {project.description || 'No description'}
+                      </p>
                     </div>
-                ) : projects.length > 0 ? (
-                    <ul className="space-y-2">
-                        {projects.map((project) => (
-                            <li key={project.id} className="rounded-md border p-3 font-medium">
-                                {project.name}
-                            </li>
-                        ))}
-                    </ul>
-                ) : (
-                    <div className="text-center py-8">
-                      <p className="text-muted-foreground">You don&apos;t have any projects yet.</p>
-                      <p className="text-muted-foreground">Create one to get started!</p>
-                    </div>
-                )}
-            </CardContent>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <p className="text-muted-foreground">You don&apos;t have any projects yet.</p>
+                <p className="text-muted-foreground">Create one to get started!</p>
+              </div>
+            )}
+          </CardContent>
         </Card>
 
       </main>

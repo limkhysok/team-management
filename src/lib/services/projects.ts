@@ -70,3 +70,46 @@ export async function getProjectsForUser(userId: string): Promise<Project[]> {
     throw new Error('Failed to fetch projects from Firestore.');
   }
 }
+
+export async function getProjectById(
+  projectId: string,
+  userId: string
+): Promise<Project | null> {
+  try {
+    const docRef = db.collection('projects').doc(projectId);
+    const docSnap = await docRef.get();
+
+    if (!docSnap.exists) {
+      console.log(`Project with ID ${projectId} not found.`);
+      return null;
+    }
+
+    const projectData = docSnap.data();
+    if (!projectData) {
+      return null;
+    }
+    
+    // Security check: ensure the user requesting the project is a member.
+    if (!projectData.memberIds || !projectData.memberIds.includes(userId)) {
+      console.warn(`Unauthorized access attempt for project ${projectId} by user ${userId}.`);
+      return null;
+    }
+
+    const createdAt = (projectData.createdAt as FirebaseFirestore.Timestamp)?.toMillis() || Date.now();
+
+    const project: Project = {
+      id: docSnap.id,
+      name: projectData.name,
+      description: projectData.description || '',
+      ownerId: projectData.ownerId,
+      members: projectData.members,
+      memberIds: projectData.memberIds,
+      createdAt: createdAt,
+    };
+    
+    return project;
+  } catch (error) {
+    console.error(`Error fetching project by ID ${projectId}:`, error);
+    throw new Error('Failed to fetch project from Firestore.');
+  }
+}
