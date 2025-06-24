@@ -125,7 +125,7 @@ export function ProjectSidebar() {
   return (
     <Sidebar>
       <SidebarHeader className="p-4">
-        <Link href="/" className="flex items-center gap-2">
+        <Link href="/dashboard" className="flex items-center gap-2">
           <Icons.logo className="h-6 w-6" />
           <span className="font-bold text-lg">ProjectManager</span>
         </Link>

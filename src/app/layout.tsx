@@ -8,6 +8,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { usePathname } from 'next/navigation';
 import { ProjectSidebar } from '@/components/project-sidebar';
+import { MarketingHeader } from '@/components/marketing-header';
 
 // Note: Metadata is not supported in client components.
 // We can move it to a sub-layout if needed.
@@ -22,7 +23,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const pathname = usePathname();
-  const showSidebar = pathname !== '/login';
+  
+  const appRoutes = ['/dashboard', '/project', '/profile', '/settings'];
+  const isAppPage = appRoutes.some(route => pathname.startsWith(route));
+  const isLoginPage = pathname === '/login';
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -36,18 +40,23 @@ export default function RootLayout({
       <body className="font-body antialiased">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <AuthProvider>
-            <SidebarProvider>
-              {showSidebar ? (
+            {isAppPage ? (
+               <SidebarProvider>
                  <div className="flex min-h-screen w-full">
                     <ProjectSidebar />
                     <SidebarInset>
                       {children}
                     </SidebarInset>
                   </div>
-              ) : (
-                children
-              )}
-            </SidebarProvider>
+               </SidebarProvider>
+            ) : isLoginPage ? (
+              children
+            ) : (
+              <>
+                <MarketingHeader />
+                <main>{children}</main>
+              </>
+            )}
             <Toaster />
           </AuthProvider>
         </ThemeProvider>
