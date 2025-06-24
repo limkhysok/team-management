@@ -49,6 +49,7 @@ export interface Project {
   description?: string;
   ownerId: string; // UID of the user who created the project
   members: Member[];
+  memberIds: string[]; // UIDs of all members for efficient querying
   createdAt: number; // Unix timestamp
 }
 

@@ -6,7 +6,6 @@ import {
   getDocs,
   query,
   where,
-  orderBy,
   serverTimestamp,
 } from 'firebase/firestore';
 
@@ -34,6 +33,7 @@ export async function createProject(
       name: projectName,
       ownerId: user.uid,
       members: [owner],
+      memberIds: [user.uid],
       createdAt: serverTimestamp(),
     });
 
@@ -49,8 +49,7 @@ export async function getProjectsForUser(userId: string): Promise<Project[]> {
     const projectsRef = collection(db, 'projects');
     const q = query(
       projectsRef,
-      where('ownerId', '==', userId),
-      orderBy('createdAt', 'desc')
+      where('memberIds', 'array-contains', userId)
     );
 
     const querySnapshot = await getDocs(q);
@@ -68,9 +67,13 @@ export async function getProjectsForUser(userId: string): Promise<Project[]> {
         description: data.description || '',
         ownerId: data.ownerId,
         members: data.members,
+        memberIds: data.memberIds,
         createdAt: createdAt,
       };
     });
+
+    // Sort projects by creation date in descending order, in-memory
+    projects.sort((a, b) => b.createdAt - a.createdAt);
 
     return projects;
   } catch (error) {
