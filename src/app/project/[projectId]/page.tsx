@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
-import type { Project } from '@/lib/types';
+import type { Project, Role } from '@/lib/types';
 import { Icons } from '@/components/icons';
 import { useToast } from '@/hooks/use-toast';
 import { UserNav } from '@/components/user-nav';
@@ -44,6 +44,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 export default function ProjectPage() {
   const { user, loading: authLoading } = useAuth();
@@ -59,6 +66,10 @@ export default function ProjectPage() {
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [editedName, setEditedName] = useState('');
   const [editedDescription, setEditedDescription] = useState('');
+  
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteRole, setInviteRole] = useState<Role>('MEMBER');
+  const [isInviting, setIsInviting] = useState(false);
 
   const isOwner = user?.uid === project?.ownerId;
 
@@ -158,6 +169,35 @@ export default function ProjectPage() {
       router.push('/');
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'Error', description: error.message });
+    }
+  };
+
+  const handleInviteMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !project || !inviteEmail) return;
+    setIsInviting(true);
+    try {
+        const token = await user.getIdToken();
+        const response = await fetch('/api/invitations', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ projectId: project.id, email: inviteEmail, role: inviteRole }),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to send invitation.');
+        }
+
+        toast({ title: 'Success', description: `Invitation sent to ${inviteEmail}.` });
+        setInviteEmail('');
+    } catch (error: any) {
+        toast({ variant: 'destructive', title: 'Error', description: error.message });
+    } finally {
+        setIsInviting(false);
     }
   };
 
@@ -310,6 +350,47 @@ export default function ProjectPage() {
                     ))}
                   </ul>
                 </div>
+                {isOwner && (
+                  <>
+                    <Separator />
+                    <div>
+                      <h3 className="font-medium">Invite New Contributor</h3>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Enter an email address to send a project invitation.
+                      </p>
+                      <form onSubmit={handleInviteMember} className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end">
+                          <div className="grid gap-2 flex-grow">
+                              <Label htmlFor="invite-email" className="sr-only">Email</Label>
+                              <Input
+                                  id="invite-email"
+                                  type="email"
+                                  placeholder="contributor@example.com"
+                                  value={inviteEmail}
+                                  onChange={(e) => setInviteEmail(e.target.value)}
+                                  required
+                                  disabled={isInviting}
+                              />
+                          </div>
+                          <div className="grid gap-2">
+                            <Label htmlFor="invite-role" className="sr-only">Role</Label>
+                            <Select onValueChange={(value: Role) => setInviteRole(value)} defaultValue={inviteRole} disabled={isInviting}>
+                                <SelectTrigger id="invite-role" className="w-full sm:w-[120px]">
+                                    <SelectValue placeholder="Select role" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="MEMBER">Member</SelectItem>
+                                    <SelectItem value="ADMIN">Admin</SelectItem>
+                                </SelectContent>
+                            </Select>
+                          </div>
+                          <Button type="submit" disabled={isInviting}>
+                            {isInviting && <Icons.spinner className="mr-2 h-4 w-4 animate-spin" />}
+                            Send Invite
+                          </Button>
+                      </form>
+                    </div>
+                  </>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
