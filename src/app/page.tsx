@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { useAuth } from '@/hooks/use-auth';
@@ -9,16 +9,33 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { UserNav } from '@/components/user-nav';
 import { Icons } from '@/components/icons';
 import { Activity, CreditCard, DollarSign, Users } from 'lucide-react';
+import { generateWelcomeMessage } from '@/ai/flows/welcome-message-flow';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function Dashboard() {
   const { user, loading } = useAuth();
   const router = useRouter();
+  const [welcomeMessage, setWelcomeMessage] = useState('');
 
   useEffect(() => {
     if (!loading && !user) {
       router.push('/login');
     }
   }, [user, loading, router]);
+
+  useEffect(() => {
+    if (user?.displayName) {
+      generateWelcomeMessage({ name: user.displayName })
+        .then((response) => {
+          setWelcomeMessage(response.message);
+        })
+        .catch((error) => {
+          console.error('Failed to generate welcome message:', error);
+          setWelcomeMessage(`Welcome, ${user.displayName}!`); // Fallback
+        });
+    }
+  }, [user?.displayName]);
+
 
   if (loading) {
     return (
@@ -48,7 +65,13 @@ export default function Dashboard() {
       </header>
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
         <div className="flex items-center">
-          <h1 className="text-2xl font-semibold">Welcome, {user.displayName || 'User'}!</h1>
+          <h1 className="text-2xl font-semibold">
+            {welcomeMessage ? (
+              welcomeMessage
+            ) : (
+              <Skeleton className="h-8 w-[400px]" />
+            )}
+          </h1>
         </div>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Card>

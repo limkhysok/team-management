@@ -32,7 +32,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const signInWithGoogle = async () => {
-    console.log('Attempting to sign in from domain:', window.location.hostname);
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
