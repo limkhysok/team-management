@@ -6,6 +6,8 @@ import { useAuth } from '@/hooks/use-auth';
 import { UserNav } from '@/components/user-nav';
 import { Icons } from '@/components/icons';
 import { SidebarTrigger } from '@/components/ui/sidebar';
+import { Button } from '@/components/ui/button';
+import { Bell } from 'lucide-react';
 
 export default function Dashboard() {
   const { user, loading } = useAuth();
@@ -30,8 +32,13 @@ export default function Dashboard() {
       <header className="sticky top-0 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6 z-40">
         <SidebarTrigger className="md:hidden" />
         <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
-          <div className="ml-auto flex-1 sm:flex-initial"></div>
-          <UserNav />
+          <div className="ml-auto flex items-center gap-2">
+            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full">
+                <Bell className="h-4 w-4" />
+                <span className="sr-only">View notifications</span>
+            </Button>
+            <UserNav />
+          </div>
         </div>
       </header>
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">

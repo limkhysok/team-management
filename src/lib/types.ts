@@ -65,6 +65,7 @@ export interface Invitation {
   id: string;
   email: string; // Email of the person being invited
   projectId: string;
+  projectName: string;
   role: Role;
   status: InvitationStatus;
   sentBy: string; // UID of the user who sent the invitation

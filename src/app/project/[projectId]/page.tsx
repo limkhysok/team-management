@@ -8,7 +8,7 @@ import { Icons } from '@/components/icons';
 import { useToast } from '@/hooks/use-toast';
 import { UserNav } from '@/components/user-nav';
 import { SidebarTrigger } from '@/components/ui/sidebar';
-import { MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal, Bell, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -41,7 +41,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 
 export default function ProjectPage() {
   const { user, loading: authLoading } = useAuth();
@@ -57,6 +59,7 @@ export default function ProjectPage() {
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [editedName, setEditedName] = useState('');
   const [editedDescription, setEditedDescription] = useState('');
+  const [inviteEmail, setInviteEmail] = useState('');
 
   const isOwner = user?.uid === project?.ownerId;
 
@@ -159,6 +162,33 @@ export default function ProjectPage() {
     }
   };
 
+  const handleInvite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !project || !inviteEmail.trim()) return;
+
+    try {
+        const token = await user.getIdToken();
+        const response = await fetch(`/api/projects/${projectId}/invitations`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ emails: [inviteEmail] }),
+        });
+
+        const resData = await response.json();
+        if (!response.ok) {
+            throw new Error(resData.error || 'Failed to send invitation.');
+        }
+        
+        toast({ title: 'Success', description: `Invitation sent to ${inviteEmail}.` });
+        setInviteEmail('');
+    } catch (error: any) {
+        toast({ variant: 'destructive', title: 'Error', description: error.message });
+    }
+  };
+
   if (authLoading || loading || !project) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
@@ -172,8 +202,13 @@ export default function ProjectPage() {
       <header className="sticky top-0 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6 z-40">
         <SidebarTrigger className="md:hidden" />
         <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
-          <div className="ml-auto flex-1 sm:flex-initial"></div>
-          <UserNav />
+            <div className="ml-auto flex items-center gap-2">
+              <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full">
+                  <Bell className="h-4 w-4" />
+                  <span className="sr-only">View notifications</span>
+              </Button>
+              <UserNav />
+            </div>
         </div>
       </header>
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
@@ -206,10 +241,11 @@ export default function ProjectPage() {
         </div>
 
         <Tabs defaultValue="boards" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 md:w-[400px]">
+          <TabsList className="grid w-full grid-cols-4 md:w-[500px]">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="boards">Boards</TabsTrigger>
             <TabsTrigger value="timelines">Timelines</TabsTrigger>
+            <TabsTrigger value="contributors">Contributors</TabsTrigger>
           </TabsList>
           <TabsContent value="overview" className="mt-4">
             <Card>
@@ -272,6 +308,58 @@ export default function ProjectPage() {
               </CardHeader>
               <CardContent>
                 <p>An interactive project timeline will be shown here.</p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+          <TabsContent value="contributors" className="mt-4">
+            <Card>
+              <CardHeader>
+                <h2 className="text-lg font-semibold">Project Contributors</h2>
+                <p className="text-sm text-muted-foreground">Manage who has access to this project.</p>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="space-y-4">
+                  <h3 className="font-medium">Current Members</h3>
+                  <ul className="space-y-4">
+                    {project.members.map(member => (
+                      <li key={member.userId} className="flex items-center justify-between">
+                        <div className="flex items-center gap-4">
+                          <Avatar>
+                              <AvatarImage src={member.photoURL || undefined} />
+                              <AvatarFallback>{member.displayName?.charAt(0) || member.email?.charAt(0)}</AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <p className="font-semibold">{member.displayName || 'No Name'}</p>
+                            <p className="text-sm text-muted-foreground">{member.email}</p>
+                          </div>
+                        </div>
+                        <Badge variant="outline">{member.role}</Badge>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                {isOwner && (
+                  <div>
+                    <Separator className="my-4" />
+                    <div className="pt-2">
+                      <h3 className="font-medium">Invite new contributors</h3>
+                      <p className="text-sm text-muted-foreground mb-4">Enter the email address of the person you want to invite.</p>
+                      <form onSubmit={handleInvite} className="flex gap-2">
+                        <Input
+                          type="email"
+                          placeholder="e.g. contributor@example.com"
+                          value={inviteEmail}
+                          onChange={(e) => setInviteEmail(e.target.value)}
+                          required
+                        />
+                        <Button type="submit" disabled={!inviteEmail}>
+                          <Mail className="mr-2 h-4 w-4" />
+                          Send Invite
+                        </Button>
+                      </form>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>

@@ -1,8 +1,8 @@
 import { db } from '@/lib/firebase/admin';
-import type { Project, Member } from '@/lib/types';
+import type { Project, Member, Role, AppUser } from '@/lib/types';
 import { FieldValue } from 'firebase-admin/firestore';
 
-interface UserInfo {
+export interface UserInfo {
   uid: string;
   email: string | null;
   displayName: string | null;
@@ -156,4 +156,25 @@ export async function getProjectById(
     console.error(`Error fetching project by ID ${projectId}:`, error);
     throw new Error('Failed to fetch project from Firestore.');
   }
+}
+
+export async function addMemberToProject(
+  projectId: string,
+  user: AppUser,
+  role: Role = 'MEMBER'
+): Promise<void> {
+  const projectRef = db.collection('projects').doc(projectId);
+
+  const newMember: Member = {
+    userId: user.uid,
+    email: user.email,
+    displayName: user.displayName,
+    photoURL: user.photoURL,
+    role: role,
+  };
+
+  await projectRef.update({
+    members: FieldValue.arrayUnion(newMember),
+    memberIds: FieldValue.arrayUnion(user.uid),
+  });
 }
