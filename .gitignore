@@ -1,5 +1,3 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
 # dependencies
 /node_modules
 /.pnp
@@ -37,9 +35,34 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-.genkit/*
-.env*
+# ide
+.vscode/
+.idea/
+*.swp
+*.swo
+.idx/
 
 # firebase
 firebase-debug.log
 firestore-debug.log
+pubsub-debug.log
+ui-debug.log
+firebase-export*
+.firebase/
+
+# env files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.staging.local
+*.env
+
+# build logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*

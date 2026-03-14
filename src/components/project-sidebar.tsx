@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
@@ -15,6 +16,7 @@ import {
   SidebarMenuButton,
   SidebarGroup,
   SidebarGroupLabel,
+  SidebarSeparator,
 } from '@/components/ui/sidebar';
 import {
   Dialog,
@@ -35,7 +37,7 @@ import { Plus } from 'lucide-react';
 import { Textarea } from './ui/textarea';
 
 export function ProjectSidebar() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const pathname = usePathname();
 
@@ -76,13 +78,18 @@ export function ProjectSidebar() {
   useEffect(() => {
     if (user) {
       fetchProjects();
+    } else if (!authLoading) {
+      setProjects([]);
+      setIsLoadingProjects(false);
     }
-  }, [user]);
+  }, [user, authLoading]);
 
   // Refetch projects when navigating to a new project page or back to dashboard
   useEffect(() => {
+    if (user) {
       fetchProjects();
-  }, [pathname]);
+    }
+  }, [pathname, user]);
 
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -121,94 +128,118 @@ export function ProjectSidebar() {
       });
     }
   };
+  
+  const ownedProjects = projects.filter((p) => p.ownerId === user?.uid);
+  const contributedProjects = projects.filter((p) => p.ownerId !== user?.uid);
+  const isLoading = authLoading || isLoadingProjects;
+
+  const renderProjectList = (projectList: Project[], emptyMessage: string): ReactNode => {
+    if (isLoading) {
+      return (
+        <div className="space-y-2 px-2">
+          <Skeleton className="h-8 w-full" />
+          <Skeleton className="h-8 w-full" />
+        </div>
+      );
+    }
+    if (projectList.length > 0) {
+      return projectList.map((project) => (
+        <SidebarMenuItem key={project.id}>
+          <SidebarMenuButton asChild isActive={pathname === `/project/${project.id}`}>
+            <Link href={`/project/${project.id}`}>
+              {project.name}
+            </Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      ));
+    }
+    return (
+      <div className="text-center py-4 px-2 text-sm text-muted-foreground">
+        {emptyMessage}
+      </div>
+    );
+  };
+
 
   return (
     <Sidebar>
       <SidebarHeader className="p-4">
         <Link href="/dashboard" className="flex items-center gap-2">
-          <Icons.logo className="h-6 w-6" />
+          <Icons.Logo className="h-6 w-6" />
           <span className="font-bold text-lg">ProjectManager</span>
         </Link>
       </SidebarHeader>
       <SidebarContent>
-        <Dialog open={isCreateProjectOpen} onOpenChange={setCreateProjectOpen}>
-          <SidebarGroup>
-            <SidebarGroupLabel className="flex items-center justify-between">
-              <span>Projects</span>
+        <SidebarGroup>
+          <SidebarGroupLabel className="flex items-center justify-between">
+            <span>My Projects</span>
+            <Dialog open={isCreateProjectOpen} onOpenChange={setCreateProjectOpen}>
               <DialogTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-6 w-6">
                   <Plus className="h-4 w-4" />
                   <span className="sr-only">Create Project</span>
                 </Button>
               </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Create a new project</DialogTitle>
+                  <DialogDescription>Give your new project a name and description to get started.</DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleCreateProject}>
+                  <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="name" className="text-right">
+                        Name
+                      </Label>
+                      <Input
+                        id="name"
+                        value={newProjectName}
+                        onChange={(e) => setNewProjectName(e.target.value)}
+                        className="col-span-3"
+                        placeholder="My awesome project"
+                      />
+                    </div>
+                    <div className="grid grid-cols-4 items-start gap-4">
+                      <Label htmlFor="description" className="text-right pt-2">
+                        Description
+                      </Label>
+                      <Textarea
+                        id="description"
+                        value={newProjectDescription}
+                        onChange={(e) => setNewProjectDescription(e.target.value)}
+                        className="col-span-3"
+                        placeholder="A short description of your project."
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <DialogClose asChild>
+                      <Button type="button" variant="secondary">
+                        Cancel
+                      </Button>
+                    </DialogClose>
+                    <Button type="submit">Create</Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </SidebarGroupLabel>
+          <SidebarMenu>
+            {renderProjectList(ownedProjects, "No projects yet. Create one to get started.")}
+          </SidebarMenu>
+        </SidebarGroup>
+        
+        <SidebarSeparator />
+
+        <SidebarGroup>
+            <SidebarGroupLabel>
+                <span>Contributed Projects</span>
             </SidebarGroupLabel>
             <SidebarMenu>
-              {isLoadingProjects ? (
-                <div className="space-y-2 px-2">
-                  <Skeleton className="h-8 w-full" />
-                  <Skeleton className="h-8 w-full" />
-                  <Skeleton className="h-8 w-full" />
-                </div>
-              ) : projects.length > 0 ? (
-                projects.map((project) => (
-                  <SidebarMenuItem key={project.id}>
-                    <SidebarMenuButton asChild isActive={pathname === `/project/${project.id}`}>
-                      <Link href={`/project/${project.id}`}>
-                        {project.name}
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))
-              ) : (
-                <div className="text-center py-4 px-2 text-sm text-muted-foreground">
-                  No projects yet. Create one to get started.
-                </div>
-              )}
+              {renderProjectList(contributedProjects, "No contributed projects yet.")}
             </SidebarMenu>
-          </SidebarGroup>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Create a new project</DialogTitle>
-              <DialogDescription>Give your new project a name and description to get started.</DialogDescription>
-            </DialogHeader>
-            <form onSubmit={handleCreateProject}>
-              <div className="grid gap-4 py-4">
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="name" className="text-right">
-                    Name
-                  </Label>
-                  <Input
-                    id="name"
-                    value={newProjectName}
-                    onChange={(e) => setNewProjectName(e.target.value)}
-                    className="col-span-3"
-                    placeholder="My awesome project"
-                  />
-                </div>
-                <div className="grid grid-cols-4 items-start gap-4">
-                  <Label htmlFor="description" className="text-right pt-2">
-                    Description
-                  </Label>
-                  <Textarea
-                    id="description"
-                    value={newProjectDescription}
-                    onChange={(e) => setNewProjectDescription(e.target.value)}
-                    className="col-span-3"
-                    placeholder="A short description of your project."
-                  />
-                </div>
-              </div>
-              <DialogFooter>
-                <DialogClose asChild>
-                  <Button type="button" variant="secondary">
-                    Cancel
-                  </Button>
-                </DialogClose>
-                <Button type="submit">Create</Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
+        </SidebarGroup>
+
       </SidebarContent>
     </Sidebar>
   );

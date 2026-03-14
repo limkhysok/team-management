@@ -219,8 +219,8 @@ const ChartTooltipContent = React.forwardRef<
                           )}
                           style={
                             {
-                              "--color-bg": indicatorColor,
-                              "--color-border": indicatorColor,
+                              "--color-bg": `hsl(var(--chart-${index + 1}))`,
+                              "--color-border": `hsl(var(--chart-${index + 1}))`,
                             } as React.CSSProperties
                           }
                         />

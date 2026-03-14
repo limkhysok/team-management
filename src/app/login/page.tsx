@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect } from 'react';
@@ -7,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Icons } from '@/components/icons';
 import { useToast } from '@/hooks/use-toast';
+import Link from 'next/link';
 
 export default function LoginPage() {
   const { user, loading, signInWithGoogle } = useAuth();
@@ -40,7 +42,7 @@ export default function LoginPage() {
   if (loading || user) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
-        <Icons.spinner className="h-8 w-8 animate-spin" />
+        <Icons.Spinner className="h-8 w-8 animate-spin" />
       </div>
     );
   }
@@ -50,7 +52,7 @@ export default function LoginPage() {
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <div className="mx-auto mb-4">
-            <Icons.logo className="h-12 w-12 text-primary" />
+            <Icons.Logo className="h-12 w-12 text-primary" />
           </div>
           <CardTitle className="text-2xl font-bold">Welcome to AuthFlow</CardTitle>
           <CardDescription>Sign in to your account to continue</CardDescription>
@@ -58,18 +60,18 @@ export default function LoginPage() {
         <CardContent>
           <div className="grid gap-4">
             <Button variant="outline" className="w-full" onClick={handleLogin}>
-              <Icons.google className="mr-2 h-4 w-4" />
+              <Icons.Google className="mr-2 h-4 w-4" />
               Sign in with Google
             </Button>
             <p className="px-8 text-center text-sm text-muted-foreground">
-              By clicking continue, you agree to our{' '}
-              <a href="#" className="underline underline-offset-4 hover:text-primary">
+              By clicking continue, you agree to our{" "}
+              <Link href="/terms" className="underline underline-offset-4 hover:text-primary">
                 Terms of Service
-              </a>{' '}
-              and{' '}
-              <a href="#" className="underline underline-offset-4 hover:text-primary">
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy" className="underline underline-offset-4 hover:text-primary">
                 Privacy Policy
-              </a>
+              </Link>
               .
             </p>
           </div>

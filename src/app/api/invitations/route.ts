@@ -2,7 +2,6 @@ import { NextResponse, type NextRequest } from 'next/server';
 import admin from '@/lib/firebase/admin';
 import { createInvitation } from '@/lib/services/invitations';
 import { getProjectById } from '@/lib/services/projects';
-import { getUserByEmail } from '@/lib/services/users';
 
 async function getAuthUser(req: NextRequest) {
   const authorization = req.headers.get('authorization');

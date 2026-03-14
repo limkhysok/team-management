@@ -22,15 +22,16 @@ async function getAuthUser(req: NextRequest) {
 }
 
 export async function GET(
-  req: NextRequest,
-  { params }: { params: { projectId: string } }
+  req: NextRequest
 ) {
   const user = await getAuthUser(req);
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized: Could not verify user.' }, { status: 401 });
   }
 
-  const { projectId } = params;
+  const projectId = req.nextUrl.pathname.split('/')[3];
+
+
   if (!projectId) {
     return NextResponse.json({ error: 'Project ID is required' }, { status: 400 });
   }
@@ -48,23 +49,29 @@ export async function GET(
 }
 
 export async function PUT(
-  req: NextRequest,
-  { params }: { params: { projectId: string } }
+  req: NextRequest
 ) {
   const user = await getAuthUser(req);
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { projectId } = params;
-  const { name, description } = await req.json();
+  const projectId = req.nextUrl.pathname.split('/')[3];
+  const { name, description, roles, labels, priorities } = await req.json();
 
-  if (!name || name.trim().length < 3) {
+  if (name && name.trim().length < 3) {
     return NextResponse.json({ error: 'Project name must be at least 3 characters' }, { status: 400 });
   }
 
   try {
-    await updateProject(projectId, user.uid, { name, description: description || '' });
+    const updateData: any = {};
+    if (name) updateData.name = name;
+    if (description !== undefined) updateData.description = description;
+    if (roles) updateData.roles = roles;
+    if (labels) updateData.labels = labels;
+    if (priorities) updateData.priorities = priorities;
+    
+    await updateProject(projectId, user.uid, updateData);
     return NextResponse.json({ message: 'Project updated successfully' });
   } catch (error: any) {
     console.error(`Failed to update project ${projectId}:`, error);
@@ -76,15 +83,14 @@ export async function PUT(
 }
 
 export async function DELETE(
-  req: NextRequest,
-  { params }: { params: { projectId: string } }
+  req: NextRequest
 ) {
   const user = await getAuthUser(req);
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { projectId } = params;
+  const projectId = req.nextUrl.pathname.split('/')[3];
 
   try {
     await deleteProject(projectId, user.uid);
